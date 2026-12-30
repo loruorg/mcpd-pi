@@ -69,8 +69,8 @@ A setting wins over its variable. A project can have its own `mcpd` settings in 
 The prompts of a pi session have the same thread id, so mcpd shows the session as one conversation. The cost is the one
 that pi reports. When pi has no price for a model, mcpd uses its own price book.
 
-Sub-agents of pi are `pi` processes that a tool starts. When such a process loads this extension too, its work is in the
-same trace, under the tool call that started it.
+pi has no sub-agents of its own. When an extension or a command starts another `pi` process, and that process loads this
+extension too, its work is in the same trace, under the tool call that started it.
 
 Pictures in a prompt are named and not sent.
 
