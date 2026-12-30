@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check
+      - run: npm test
+      # The pi that package-lock.json names.
+      - run: npm run test:pi
+      - run: npm pack --dry-run
+
+  install:
+    name: install from GitHub in the newest pi
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/pi" @earendil-works/pi-coding-agent@latest
+      # The checkout has no node_modules here, so pi must install the package and its dependency.
+      - run: npm run test:pi
+        env:
+          PI: ${{ runner.temp }}/pi/node_modules/.bin/pi
+          PI_PACKAGE: git:github.com/loruorg/mcpd-pi@${{ github.sha }}
