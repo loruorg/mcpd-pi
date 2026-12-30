@@ -23,7 +23,7 @@ Add the extension to pi:
 pi install git:github.com/loruorg/mcpd-pi
 ```
 
-Send a prompt in pi, then open http://localhost:4317.
+Send a prompt in pi, then open http://localhost:4317/app.
 
 ## Settings
 
