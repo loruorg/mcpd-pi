@@ -4,7 +4,10 @@ An extension that records what [pi](https://pi.dev) does in [mcpd](https://mcpd.
 the model calls, the tool calls, the shell output, the file changes and the sub-agents, and with the tokens, the time
 and the cost of each step.
 
-![A run of pi in mcpd](store/run.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="store/run-dark.png" />
+  <img alt="A run of pi in mcpd: eight model calls and seven tool calls on one timeline, with the edit that fixes a failing test open beside it" src="store/run.png" />
+</picture>
 
 mcpd is open source. You run it yourself as one binary, or use the hosted version. Model calls do not pass through it,
 so pi keeps working when mcpd is down.
