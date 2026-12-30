@@ -15,8 +15,9 @@ import { type Failure, type Session, type Tokens, Tracker } from './tracker.ts'
 type Assistant = Extract<HostMessage, { role: 'assistant' }>
 
 /**
- * Names the step that a `pi` process belongs to, with the conversation. Sub-agents of pi are processes
- * that a tool starts, and they inherit it.
+ * Names the step that a `pi` process belongs to, the conversation, and the process that wrote it.
+ * Sub-agents of pi are processes that a tool starts, and they inherit it. A new session in the same
+ * process finds it too, and is no sub-agent.
  */
 const PARENT = 'PI_MCPD_PARENT'
 
@@ -44,9 +45,10 @@ export default function mcpd(pi: ExtensionAPI): void {
       const project = new Project(ctx.cwd)
       const tracker = new Tracker('pi', connection.client, project, connection.content)
       const session = tracker.session(ctx.sessionManager.getSessionId())
-      const [trace, conversation] = (process.env[PARENT] ?? '').split(' ')
+      const [trace, conversation, writer] = (process.env[PARENT] ?? '').split(' ')
       const parent = parseTraceparent(trace)
-      if (parent && conversation) session.startedElsewhere(parent, conversation)
+      if (parent && conversation && writer !== String(process.pid))
+        session.startedElsewhere(parent, conversation)
       recording = { connection, session }
     })
   })
@@ -107,7 +109,11 @@ export default function mcpd(pi: ExtensionAPI): void {
       })
       if (!session.place || !connection.client.enabled) return
       const { traceId, spanId } = session.place
-      process.env[PARENT] = `${formatTraceparent({ traceId, spanId, sampled: true })} ${session.conversation}`
+      process.env[PARENT] = [
+        formatTraceparent({ traceId, spanId, sampled: true }),
+        session.conversation,
+        process.pid,
+      ].join(' ')
     }),
   )
 
