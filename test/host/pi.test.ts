@@ -42,7 +42,7 @@ describe('pi', () => {
     await until(() => {
       const spans = mcpd.trace(text)
       return (
-        of(spans, 'model_generation', 'model_call').length >= answers && spans.every((span) => span.end_time)
+        of(spans, 'model_generation', 'chat stub-1').length >= answers && spans.every((span) => span.end_time)
       )
     }, `the trace of ${text}`).catch((error: Error) => {
       const seen = mcpd.spans().map((span) => `${span.trace_id} ${span.kind} ${span.name} ${span.end_time}`)

@@ -115,6 +115,8 @@ interface ToolRequest {
 
 interface ModelCall {
   step: Step
+  /** It answers the prompt. Other calls have the name of what they are for, such as `compaction`. */
+  answers: boolean
   text: Map<string, string>
   reasoning: Map<string, string>
   calls: ToolRequest[]
@@ -270,12 +272,19 @@ export class Session {
     turn.failure = undefined
     turn.settled = false
     turn.working = true
-    const step = this.#child('model_generation', input.name ?? MODEL_CALL, input.at, {
+    const step = this.#child('model_generation', input.name ?? `chat ${input.model}`, input.at, {
       model: input.model,
       provider: input.provider,
       ...(input.variant ? { metadata: { variant: input.variant } } : {}),
     })
-    turn.models.set(id, { step, text: new Map(), reasoning: new Map(), calls: [], retries: [] })
+    turn.models.set(id, {
+      step,
+      answers: input.name === undefined,
+      text: new Map(),
+      reasoning: new Map(),
+      calls: [],
+      retries: [],
+    })
   }
 
   /** What the model call `id` is sent, or the call that is open when no id is known. */
@@ -320,7 +329,7 @@ export class Session {
     turn.settled = end.continues !== true
     const content = [...call.text.values()].join('\n\n')
     const reasoning = [...call.reasoning.values()].join('\n\n')
-    if (content && call.step.span.name === MODEL_CALL) turn.answer = content
+    if (content && call.answers) turn.answer = content
     if (end.calls) call.calls.push(...end.calls)
     const output: Message = {
       role: 'assistant',
@@ -408,9 +417,6 @@ export class Session {
     turn.step.end(at, reason, turn.answer === undefined ? {} : { output: turn.answer })
   }
 }
-
-/** A call that answers the prompt. Others have the name of what they are for, such as `compaction`. */
-const MODEL_CALL = 'model_call'
 
 const FIRST_TOKEN = 'mcpd.time_to_first_token_ms'
 

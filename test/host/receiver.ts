@@ -26,6 +26,7 @@ export interface WireSpan {
     output_details: Record<string, number>
   }
   cost?: { total_cost: number }
+  model_parameters?: { max_tokens?: number }
   error?: { kind: string; message: string }
   attributes?: Record<string, unknown>
   metadata?: Record<string, unknown>
