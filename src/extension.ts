@@ -105,9 +105,9 @@ export default function mcpd(pi: ExtensionAPI): void {
         input: args,
         ...(parentToolCallId ? { within: parentToolCallId } : {}),
       })
-      const { place } = session
-      if (place && connection.client.enabled)
-        process.env[PARENT] = `${formatTraceparent({ ...place, sampled: true })} ${session.conversation}`
+      if (!session.place || !connection.client.enabled) return
+      const { traceId, spanId } = session.place
+      process.env[PARENT] = `${formatTraceparent({ traceId, spanId, sampled: true })} ${session.conversation}`
     }),
   )
 

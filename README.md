@@ -40,12 +40,12 @@ comes from [mcpd.sh/app](https://mcpd.sh/app).
 }
 ```
 
-| Setting | Variable | Default | |
-| --- | --- | --- | --- |
-| `endpoint` | `MCPD_ENDPOINT` | `http://localhost:4317` | The address of mcpd |
-| `apiKey` | `MCPD_API_KEY` | none | An ingest key |
-| `project` | `MCPD_PROJECT` | `default` | The project on your own mcpd. A hosted key has its project |
-| `content` | `MCPD_CAPTURE_PAYLOADS` | `true` | `false` leaves prompts, answers and tool data out |
+| Setting    | Variable                | Default                 |                                                            |
+| ---------- | ----------------------- | ----------------------- | ---------------------------------------------------------- |
+| `endpoint` | `MCPD_ENDPOINT`         | `http://localhost:4317` | The address of mcpd                                        |
+| `apiKey`   | `MCPD_API_KEY`          | none                    | An ingest key                                              |
+| `project`  | `MCPD_PROJECT`          | `default`               | The project on your own mcpd. A hosted key has its project |
+| `content`  | `MCPD_CAPTURE_PAYLOADS` | `true`                  | `false` leaves prompts, answers and tool data out          |
 
 A setting wins over its variable. A project can have its own `mcpd` settings in `.pi/settings.json`.
 

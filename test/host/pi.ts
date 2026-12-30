@@ -59,6 +59,8 @@ export function makeHome(model: string, settings: Record<string, unknown>): Home
       defaultModel: 'stub-1',
       packages: [process.env.PI_PACKAGE ?? root],
       retry: { baseDelayMs: 100 },
+      // The sessions of the tests are short, and pi must still find something to compact.
+      compaction: { keepRecentTokens: 1 },
       mcpd: settings,
     }),
   )

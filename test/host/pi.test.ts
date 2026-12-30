@@ -44,7 +44,10 @@ describe('pi', () => {
       return (
         of(spans, 'model_generation', 'model_call').length >= answers && spans.every((span) => span.end_time)
       )
-    }, `the trace of ${text}`)
+    }, `the trace of ${text}`).catch((error: Error) => {
+      const seen = mcpd.spans().map((span) => `${span.trace_id} ${span.kind} ${span.name} ${span.end_time}`)
+      throw new Error(`${error.message}\n${seen.slice(-12).join('\n')}`)
+    })
     return mcpd.trace(text)
   }
   const id = async () => ((await pi.send({ type: 'get_state' })).data as { sessionId: string }).sessionId
