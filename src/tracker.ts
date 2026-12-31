@@ -23,6 +23,11 @@ export interface Failure {
   message: string
   /** Someone stopped the work. That is not a fault of the step. */
   cancelled?: boolean
+  /**
+   * The model reads it and goes on, as with a command that exits with 1. mcpd
+   * marks the step as failed and not the run.
+   */
+  handled?: boolean
 }
 
 /** Sessions kept in memory. A server that runs for weeks must not hold each one it ever saw. */
@@ -84,7 +89,8 @@ class Step {
   end(at: number, failure?: Failure, fields: Partial<Span> = {}): void {
     const start = Date.parse(this.span.startTime)
     const end = Math.max(start, at)
-    const status: SpanStatus = failure ? (failure.cancelled ? 'cancelled' : 'error') : 'ok'
+    const status: SpanStatus =
+      failure === undefined || failure.handled ? 'ok' : failure.cancelled ? 'cancelled' : 'error'
     this.set({
       ...fields,
       endTime: time(end),
@@ -396,7 +402,8 @@ export class Session {
     if (!turn || !step) return
     turn.lastAt = Math.max(turn.lastAt, end.at)
     if (end.exit !== undefined) step.attributes({ exit_code: end.exit })
-    step.end(end.at, end.failure, end.output === undefined ? {} : { output: end.output })
+    const failure = end.failure && { ...end.failure, handled: !end.failure.cancelled }
+    step.end(end.at, failure, end.output === undefined ? {} : { output: end.output })
   }
 
   /** The turn failed. The session goes idle after it, which ends the turn. */

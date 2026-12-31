@@ -130,7 +130,7 @@ describe('pi', () => {
   test('records the error of a tool', async () => {
     const spans = await run('[missing] Read it.', 2)
     const read = only(of(spans, 'tool_call'))
-    assert.equal(read.status, 'error')
+    assert.equal(read.status, 'ok', 'the model reads the error, so the run goes on')
     assert.match(read.error?.message ?? '', /no\/such\/file\.txt/)
     assert.equal(spans.find((span) => span.is_root)?.status, 'ok')
   })
@@ -138,7 +138,8 @@ describe('pi', () => {
   test('records the exit code of a command', async () => {
     const bash = only(of(await run('[exit] Run it.', 2), 'tool_call'))
     assert.equal(bash.attributes?.exit_code, 3)
-    assert.equal(bash.status, 'error')
+    assert.equal(bash.status, 'ok')
+    assert.ok(bash.error)
     assert.match(String(bash.output), /broken/)
   })
 
@@ -314,6 +315,6 @@ describe('pi with a mcpd that does not work', () => {
     const spans = mcpd.spans()
     assert.ok(spans.every((span) => span.input === undefined && span.output === undefined))
     assert.equal(of(spans, 'model_generation')[0]?.usage?.input_tokens, 1000)
-    assert.equal(only(spans.filter((span) => span.name === 'read')).status, 'error')
+    assert.ok(only(spans.filter((span) => span.name === 'read')).error)
   })
 })
