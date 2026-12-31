@@ -2,6 +2,7 @@
 // the real pi without a model. A [tag] in the prompt chooses the script.
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { command } from './pi.ts'
 
 interface ChatMessage {
   role: string
@@ -50,7 +51,7 @@ function position(messages: ChatMessage[]): { tag: string; round: number } {
 }
 
 function script(tag: string, round: number): Reply {
-  const bash = (command: string): Call => ({ name: 'bash', args: { command } })
+  const bash = (line: string): Call => ({ name: 'bash', args: { command: line } })
   const scripts: Record<string, Reply[]> = {
     hello: [{ text: 'Hello from the stub.' }],
     edit: [
@@ -76,10 +77,21 @@ function script(tag: string, round: number): Reply {
     ],
     exit: [{ calls: [bash('echo broken >&2; exit 3')] }, { text: 'The command failed.' }],
     agent: [
-      { calls: [bash(`"${process.env.PI}" --no-session -p "[hello] Greet the parent."`)] },
+      { calls: [bash(`${command} --no-session -p "[hello] Greet the parent."`)] },
       { text: 'The agent is done.' },
     ],
     slow: [{ text: Array.from({ length: 80 }, (_, index) => `word${index} `).join(''), delay: 250 }],
+    powershell: [
+      {
+        calls: [
+          {
+            name: 'powershell',
+            args: { command: `& ${command} --no-session -p "[hello] Greet PowerShell."; exit 3` },
+          },
+        ],
+      },
+      { text: 'PowerShell ran.' },
+    ],
     slowtool: [{ calls: [bash('sleep 60')] }, { text: 'Awake.' }],
   }
   const steps = scripts[tag] ?? scripts.hello ?? []

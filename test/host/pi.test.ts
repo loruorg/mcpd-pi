@@ -131,7 +131,7 @@ describe('pi', () => {
     const spans = await run('[missing] Read it.', 2)
     const read = only(of(spans, 'tool_call'))
     assert.equal(read.status, 'ok', 'the model reads the error, so the run goes on')
-    assert.match(read.error?.message ?? '', /no\/such\/file\.txt/)
+    assert.match(read.error?.message ?? '', /no[\\/]such[\\/]file\.txt/)
     assert.equal(spans.find((span) => span.is_root)?.status, 'ok')
   })
 
@@ -247,6 +247,23 @@ describe('pi', () => {
   })
 })
 
+test('records a command of PowerShell and the pi that it starts', {
+  skip: process.platform === 'win32' ? false : 'pi has this tool on Windows only',
+}, async (t) => {
+  const mcpd = await startReceiver()
+  t.after(() => mcpd.close())
+  const home = makeHome(stub.url, { endpoint: mcpd.url }, { defaultTools: ['read', 'powershell'] })
+  t.after(() => home.remove())
+  await home.print(home.folder('shop-site'), '[powershell] Run it.')
+  const spans = mcpd.trace('[powershell] Run it.')
+  const shell = only(of(spans, 'tool_call'))
+  assert.equal(shell.name, 'powershell')
+  assert.equal(shell.attributes?.exit_code, 3)
+  assert.match(String(shell.output), /Hello from the stub/)
+  assert.equal(only(of(spans, 'agent_run').filter((span) => !span.is_root)).parent_span_id, shell.span_id)
+  assert.ok(spans.every((span) => span.end_time))
+})
+
 describe('pi with a mcpd that does not work', () => {
   const start = (t: TestContext, settings: Record<string, unknown>) => {
     const home = makeHome(stub.url, settings)
@@ -310,7 +327,7 @@ describe('pi with a mcpd that does not work', () => {
     }
     await pi.stop()
     const sent = mcpd.bodies.join('\n')
-    for (const text of ['Keep this secret', 'I wrote the note', 'echo listed', 'note.txt', 'no/such'])
+    for (const text of ['Keep this secret', 'I wrote the note', 'echo listed', 'note.txt', 'file.txt'])
       assert.ok(!sent.includes(text), `${text} was sent`)
     const spans = mcpd.spans()
     assert.ok(spans.every((span) => span.input === undefined && span.output === undefined))

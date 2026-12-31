@@ -42,7 +42,7 @@
     "check": "tsc",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "node --test 'test/*.test.ts'",
+    "test": "node --test \"test/*.test.ts\"",
     "test:pi": "node --test test/host/pi.test.ts"
   },
   "dependencies": {

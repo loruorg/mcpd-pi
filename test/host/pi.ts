@@ -3,11 +3,15 @@ import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { environment } from './environment.ts'
 
 const root = resolve(import.meta.dirname, '../..')
 
-/** The program to test. A sub-agent of the tests starts it too. */
-process.env.PI ??= join(root, 'node_modules/.bin/pi')
+/** The script of pi, which Node runs. The other files that npm makes for it differ between systems. */
+const script = process.env.PI ?? join(root, 'node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js')
+
+/** How a shell starts it. */
+export const command = `"${process.execPath}" "${script}"`
 
 export interface Home {
   /** Makes a folder with a git repository on the branch `topic/one`. */
@@ -27,7 +31,11 @@ export interface Pi {
   stop: () => Promise<number>
 }
 
-export function makeHome(model: string, settings: Record<string, unknown>): Home {
+export function makeHome(
+  model: string,
+  mcpd: Record<string, unknown>,
+  settings: Record<string, unknown> = {},
+): Home {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'pi-mcpd-')))
   const agent = join(home, 'agent')
   mkdirSync(agent)
@@ -61,21 +69,25 @@ export function makeHome(model: string, settings: Record<string, unknown>): Home
       retry: { baseDelayMs: 100 },
       // The sessions of the tests are short, and pi must still find something to compact.
       compaction: { keepRecentTokens: 1 },
-      mcpd: settings,
+      mcpd,
+      ...settings,
     }),
   )
   const env = {
-    PATH: process.env.PATH ?? '',
-    HOME: home,
-    TMPDIR: process.env.TMPDIR ?? '/tmp',
-    PI: process.env.PI ?? '',
+    ...environment(home),
     PI_CODING_AGENT_DIR: agent,
     ...(process.env.PI_PACKAGE ? {} : { PI_OFFLINE: '1' }),
   }
   const run = (folder: string, args: string[]) => {
-    const child = spawn(env.PI, args, { cwd: folder, env, stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, [script, ...args], {
+      cwd: folder,
+      env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
     // Without this, a test that fails before it stops pi would keep the test process alive.
-    process.once('exit', () => child.kill('SIGKILL'))
+    const kill = () => child.kill('SIGKILL')
+    process.once('exit', kill)
+    child.once('exit', () => process.off('exit', kill))
     return child
   }
   return {
