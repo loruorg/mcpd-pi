@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - name: Compare the tag with the version of the package
@@ -28,6 +28,4 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npm test
-      # Trusted publishing needs npm 11.5.1 or later.
-      - run: npm install -g npm@11
       - run: npm publish --provenance --access public
